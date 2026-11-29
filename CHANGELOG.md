@@ -10,7 +10,8 @@ sentence beside it.
 - `matches_with` and `match_steps` take a `MatchOptions` value in place of a `LeadingDot`, so a later rule is a new field rather than a new function. `MatchOptions::new()` and `MatchOptions::default()` are what `matches` uses; `with_leading_dot` and `with_case` change one rule.
 - Added `Case`, with `Case::AsciiInsensitive` for a case-insensitive match of ASCII letters, as `fnmatch(3)` does with `FNM_CASEFOLD` in the C locale. A reader of a volume that folds case needs it.
 - Added `Pattern`, a pattern decoded once for matching many names. It tests the part after the last `*` against the end of the name before any backtracking, and gives the same answers as `matches_with`.
-- `LeadingDot` and `Case` are `#[non_exhaustive]`, so a later rule is not a breaking change. `LeadingDot` and `Outcome` derive `Hash`, so a caller can key a map on them.
+- `LeadingDot` and `Case` are `#[non_exhaustive]`, so a later rule is not a breaking change. `LeadingDot` and `MatchOutcome` derive `Hash`, so a caller can key a map on them.
+- Named the struct `match_steps` returns `MatchOutcome` in place of `Outcome`, so the name says what it holds when a caller imports it alone. There is no alias of the old name, because no release carries it.
 - The crate page opens with a summary and examples, and the README's examples run as doctests. The manifest names the documentation and the `no-std::no-alloc` and `filesystem` categories.
 
 ## BUGS

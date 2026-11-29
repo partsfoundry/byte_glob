@@ -39,8 +39,8 @@ candidate, which is more authority than listing a directory) and no POSIX (Porta
 - `has_magic(pattern)`: is the word a pattern at all. False means the pattern names exactly one
   file.
 - `match_steps(pattern, name, options)` and `step_bound(pattern_bytes, name_bytes)`: the cost of a
-  match, and the most it can be, computed from the two lengths alone. `match_steps` returns an
-  `Outcome` whose `matched` is the answer and whose `steps` is at most `step_bound`; the exact
+  match, and the most it can be, computed from the two lengths alone. `match_steps` returns a
+  `MatchOutcome` whose `matched` is the answer and whose `steps` is at most `step_bound`; the exact
   count is not promised across versions.
 
 Syntax: `*` any run of bytes, `?` one byte, `[abc]` a set, `[a-z]` a range, `[!abc]` or `[^abc]` the
