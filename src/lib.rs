@@ -106,16 +106,13 @@ pub enum Case {
 /// ```
 ///
 /// `#[non_exhaustive]`, so a later version can add a rule without a new function or a breaking
-/// change. Its fields are public to read and to assign; a value is built with
-/// [`MatchOptions::new`] rather than a struct expression.
+/// change. Its fields are private; a value is built with [`MatchOptions::new`] rather than a
+/// struct expression, and [`MatchOptions::leading_dot`] and [`MatchOptions::case`] read the rules.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 #[non_exhaustive]
 pub struct MatchOptions {
-    /// Whether a leading `.` in the name needs a literal `.` in the pattern.
-    /// [`LeadingDot::Special`] unless changed.
-    pub leading_dot: LeadingDot,
-    /// Whether an ASCII letter matches its other case. [`Case::Sensitive`] unless changed.
-    pub case: Case,
+    leading_dot: LeadingDot,
+    case: Case,
 }
 
 impl MatchOptions {
@@ -125,6 +122,36 @@ impl MatchOptions {
             leading_dot: LeadingDot::Special,
             case: Case::Sensitive,
         }
+    }
+
+    /// Whether a leading `.` in the name needs a literal `.` in the pattern.
+    /// [`LeadingDot::Special`] unless changed with [`MatchOptions::with_leading_dot`].
+    ///
+    /// ```
+    /// use byte_glob::{LeadingDot, MatchOptions};
+    ///
+    /// assert_eq!(MatchOptions::new().leading_dot(), LeadingDot::Special);
+    /// let listing = MatchOptions::new().with_leading_dot(LeadingDot::Ordinary);
+    /// assert_eq!(listing.leading_dot(), LeadingDot::Ordinary);
+    /// ```
+    #[must_use]
+    pub const fn leading_dot(&self) -> LeadingDot {
+        self.leading_dot
+    }
+
+    /// Whether an ASCII letter matches its other case. [`Case::Sensitive`] unless changed with
+    /// [`MatchOptions::with_case`].
+    ///
+    /// ```
+    /// use byte_glob::{Case, MatchOptions};
+    ///
+    /// assert_eq!(MatchOptions::new().case(), Case::Sensitive);
+    /// let folded = MatchOptions::new().with_case(Case::AsciiInsensitive);
+    /// assert_eq!(folded.case(), Case::AsciiInsensitive);
+    /// ```
+    #[must_use]
+    pub const fn case(&self) -> Case {
+        self.case
     }
 
     /// These options with the leading-dot rule replaced.
