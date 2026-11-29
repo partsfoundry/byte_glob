@@ -692,9 +692,12 @@ fn a_prepared_pattern_agrees_with_the_plain_functions() {
             }
         }
     }
-    // Not vacuous: both answers occur often.
+    // Not vacuous: both answers occur often. The bound is a fraction of what was checked, so it
+    // holds for the full run (29,376 of 3,777,740, about 0.78%) and for the Miri sample at
+    // stride 61 (511 of 62,900, about 0.81%) alike: matches are at least 1 in 256 and
+    // non-matches are at least half.
     assert!(
-        hits > 10_000 && hits < checked - 10_000,
+        hits * 256 > checked && hits * 2 < checked,
         "{hits} of {checked}"
     );
 }
