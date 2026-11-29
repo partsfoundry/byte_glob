@@ -15,4 +15,4 @@ diff --git a/src/lib.rs b/src/lib.rs
 -        && name.first() == Some(&b'.')
          && !opens_with_a_literal_dot(pattern)
      {
-         return Outcome {
+         return MatchOutcome {

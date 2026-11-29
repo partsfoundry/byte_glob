@@ -270,7 +270,7 @@ fn literal<'a>(pattern: &[u8], out: &'a mut [u8]) -> Option<&'a [u8]> {
 /// caller that reads these two fields.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 #[non_exhaustive]
-pub struct Outcome {
+pub struct MatchOutcome {
     /// Whether the pattern matched the name: what [`matches_with`] returns for the same arguments.
     pub matched: bool,
     /// The steps the match took. A step is one byte of pattern examined, including the bytes a
@@ -283,7 +283,7 @@ pub struct Outcome {
 /// [`matches_with`], plus the number of steps it took: the cost of the match, made observable.
 ///
 /// It exists so the claim "this cannot blow up" is an inequality something checks rather than a
-/// paragraph: [`Outcome::steps`] is at most [`step_bound`] of the two lengths.
+/// paragraph: [`MatchOutcome::steps`] is at most [`step_bound`] of the two lengths.
 ///
 /// # Examples
 ///
@@ -294,7 +294,7 @@ pub struct Outcome {
 /// assert!(!outcome.matched);
 /// assert!(outcome.steps <= step_bound(5, 4));
 /// ```
-pub fn match_steps(pattern: &[u8], name: &[u8], options: MatchOptions) -> Outcome {
+pub fn match_steps(pattern: &[u8], name: &[u8], options: MatchOptions) -> MatchOutcome {
     // One copy of the loop per case rule, so the common case-sensitive match pays nothing for the
     // fold: with the rule a constant, the compiler drops the test of it from every step.
     match options.case {
@@ -307,7 +307,12 @@ pub fn match_steps(pattern: &[u8], name: &[u8], options: MatchOptions) -> Outcom
 
 /// [`match_steps`] under one case rule, inlined into each arm of its `match` on the rule.
 #[inline(always)]
-fn match_steps_under(pattern: &[u8], name: &[u8], leading_dot: LeadingDot, case: Case) -> Outcome {
+fn match_steps_under(
+    pattern: &[u8],
+    name: &[u8],
+    leading_dot: LeadingDot,
+    case: Case,
+) -> MatchOutcome {
     let mut steps = 0usize;
 
     // The leading-dot rule, applied once and up front. It is a property of the two strings' first
@@ -316,7 +321,7 @@ fn match_steps_under(pattern: &[u8], name: &[u8], leading_dot: LeadingDot, case:
         && name.first() == Some(&b'.')
         && !opens_with_a_literal_dot(pattern)
     {
-        return Outcome {
+        return MatchOutcome {
             matched: false,
             steps,
         };
@@ -341,7 +346,7 @@ fn match_steps_under(pattern: &[u8], name: &[u8], leading_dot: LeadingDot, case:
                 j += 1;
                 steps += 1;
             }
-            return Outcome {
+            return MatchOutcome {
                 matched: j == pattern.len(),
                 steps,
             };
@@ -401,7 +406,7 @@ fn match_steps_under(pattern: &[u8], name: &[u8], leading_dot: LeadingDot, case:
                 steps += 1;
             }
             None => {
-                return Outcome {
+                return MatchOutcome {
                     matched: false,
                     steps,
                 };
