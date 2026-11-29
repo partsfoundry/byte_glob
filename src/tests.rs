@@ -519,7 +519,7 @@ fn the_public_types_hash_consistently_with_equality() {
 #[test]
 fn the_default_options_are_what_matches_uses() {
     assert_eq!(MatchOptions::default(), MatchOptions::new());
-    assert_eq!(MatchOptions::new().leading_dot, LeadingDot::Special);
+    assert_eq!(MatchOptions::new().leading_dot(), LeadingDot::Special);
     for pattern in [&b"*"[..], b".*", b"[.]*", br"\.*", b"?*", b"*.txt", b""] {
         for name in [&b".config"[..], b"notes.txt", b".", b""] {
             assert_eq!(
@@ -535,7 +535,7 @@ fn the_default_options_are_what_matches_uses() {
 #[test]
 fn a_with_method_changes_one_rule() {
     let options = MatchOptions::new().with_leading_dot(LeadingDot::Ordinary);
-    assert_eq!(options.leading_dot, LeadingDot::Ordinary);
+    assert_eq!(options.leading_dot(), LeadingDot::Ordinary);
     assert_eq!(
         options.with_leading_dot(LeadingDot::Special),
         MatchOptions::new()

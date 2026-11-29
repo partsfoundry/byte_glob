@@ -128,13 +128,13 @@ fn parse(pattern: &[u8]) -> Vec<Element> {
 /// The reference matcher: a table over every pair of suffixes, filled from the end.
 fn reference_matches(pattern: &[u8], name: &[u8], options: MatchOptions) -> bool {
     let elements = parse(pattern);
-    if options.leading_dot == LeadingDot::Special
+    if options.leading_dot() == LeadingDot::Special
         && name.first() == Some(&b'.')
         && !matches!(elements.first(), Some(Element::Byte(b'.')))
     {
         return false;
     }
-    let folded = options.case == Case::AsciiInsensitive;
+    let folded = options.case() == Case::AsciiInsensitive;
     // Under the fold, a name byte stands for both its cases: the reference asks of the byte, its
     // lowercase and its uppercase.
     let either = |test: &dyn Fn(u8) -> bool, byte: u8| {
