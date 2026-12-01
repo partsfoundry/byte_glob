@@ -3,7 +3,7 @@
 [![check](https://github.com/partsfoundry/byte_glob/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/partsfoundry/byte_glob/actions/workflows/ci.yml?query=branch%3Amain)
 [![proofs](https://github.com/partsfoundry/byte_glob/actions/workflows/proofs.yml/badge.svg?branch=main)](https://github.com/partsfoundry/byte_glob/actions/workflows/proofs.yml?query=branch%3Amain)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/partsfoundry/byte_glob#license)
-[![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/partsfoundry/byte_glob/blob/main/Cargo.toml)
+[![minimum Rust version](https://img.shields.io/badge/rust-1.85%2B-blue.svg)](https://github.com/partsfoundry/byte_glob/blob/main/Cargo.toml)
 
 An `fnmatch(3)`-style matcher for one file name. A pattern and a name go in, a `bool` comes out. It
 is a total function on two byte strings: `no_std`, no allocation, no `unsafe`, no dependency, a cost
@@ -88,9 +88,10 @@ The matcher keeps exactly one backtrack point, the most recent `*`, which is the
 `fnmatch` implementations use to avoid the exponential split a recursive matcher tries. A retry
 position advances monotonically, so a match makes at most `name_bytes + 1` backtracks, and between
 two of them the name position plus the pattern position strictly increases. The work is polynomial
-in the two lengths with no term in the number of `*`s. `has_magic` is not counted by
-`match_steps`: it decodes a `[` by scanning to its closing `]`, so `n` unterminated brackets cost
-about `n * n / 2` byte reads.
+in the two lengths with no term in the number of `*`s. `has_magic` and `Pattern::new` are not
+counted by `match_steps` or `step_bound`: each decodes a `[` by scanning to its closing `]`, so `n`
+unterminated brackets cost about `n * n / 2` byte reads, about 8.4 million for 4,096 of them. A
+caller that budgets work by `step_bound` alone also caps the pattern's length.
 
 `cargo bench` runs the three shapes that make a backtracking matcher blow up (ten stars and no
 match across 4,096 bytes, a star before a 63-byte tail, 256 unterminated brackets) and one
@@ -117,12 +118,90 @@ Every row is a place a real implementation has been wrong, and a test pins it.
 
 ## Building and testing
 
+You need a Rust toolchain at or above the minimum version at the foot of this page (`rustup` is the
+usual way to get one) and a git checkout. From the crate root:
+
+- `cargo build` and `cargo test` run on the host and need nothing else. The tests are unit tests
+  and doctests.
+- The crate also builds for bare metal. Add the three targets with `rustup target add
+  x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf`. Then run
+  `cargo build --lib --target <target>` for each.
+- To check the minimum Rust version, install it with `rustup toolchain install 1.85` and run
+  `cargo +1.85 test`.
+- `cargo bench` runs the shapes described under "How it avoids blowup".
+
+### Proofs
+
+The proofs need Kani 0.68.0, which `rustup` does not install. Run `cargo install --locked
+kani-verifier --version 0.68.0`, then `cargo kani setup`. The setup step downloads a model checker,
+so it needs network access.
+
+`cargo kani` runs the seven harnesses one after the other. It takes about 17 minutes on one core
+and needs 8 to 9 gigabytes of memory at its peak. `cargo kani -j 3 --output-format=terse` runs three at a
+time; Kani accepts `-j` only with the terse output, and each harness running adds to the memory
+peak. To run one harness, name it by its path in the crate, `verification::<harness>`, as in
+this example.
+
 ```sh
-cargo test
-cargo build --lib --target x86_64-unknown-none   # also aarch64-unknown-none-softfloat, riscv64imac-unknown-none-elf
-cargo kani
-cargo +nightly fuzz run byte_glob_matches   # cargo-fuzz; checks against a separately written matcher
+cargo kani --harness verification::star_matches_anything_and_question_matches_one_byte
 ```
+
+The table lists the harnesses and the time each takes alone.
+
+| harness | time |
+|---|---|
+| `matching_is_total` | about 3 minutes |
+| `the_cost_never_exceeds_the_bound` | about 4 minutes |
+| `no_magic_means_the_pattern_is_its_own_only_match` | about 1 minute |
+| `star_matches_anything_and_question_matches_one_byte` | a few seconds |
+| `the_dot_rule_only_touches_names_that_start_with_a_dot` | about 6 minutes |
+| `a_negated_class_is_the_exact_complement_of_the_class` | about 3 minutes |
+| `the_case_fold_ignores_the_case_of_the_name` | about 10 seconds |
+
+A passing run ends with `VERIFICATION:- SUCCESSFUL` for each harness and then `Complete - 7
+successfully verified harnesses, 0 failures, 7 total.` Before that it prints the following, all
+of which are expected on a passing run:
+
+- `warning: use of an unstable feature`, about `#![feature(register_tool)]`, which Kani requests
+  itself on the command line.
+- `warning: Found the following unsupported constructs:` naming `caller_location` and `foreign
+  function`, and adding that verification will fail if one of them is reachable. Neither is
+  reachable from these harnesses; if one were, the run would end in failure, not success.
+- A list of checks, some with `Status: UNREACHABLE`, and lines such as `aborting path on assume(false)`. They are the solver's own reports.
+- Passing checks whose descriptions name a failure, such as `attempt to multiply with overflow`.
+  The description says what the check rules out, and `SUCCESS` says it cannot happen.
+
+### Falsification records
+
+Each harness has a falsification patch in `falsifications/`, named after the harness's path with
+dots: `verification.<harness>.patch`. The patch breaks the code the harness checks, and its opening
+text says how and which assertion should fail. To check one:
+
+1. Apply it from the crate root: `git apply
+   falsifications/verification.star_matches_anything_and_question_matches_one_byte.patch`.
+2. Run that harness alone, as above.
+3. The run ends `VERIFICATION:- FAILED`, and among the failed checks is the harness assertion the
+   patch names, printed with its message, for example
+   `` `?` did not match exactly the one-byte names ``. The patch that makes matching loop forever fails an unwinding assertion instead, as
+   its text says.
+4. Revert it with `git checkout -- src` before the next.
+
+### Fuzzing
+
+The fuzz target `byte_glob_matches` checks the matcher against a separately written one. It needs
+a nightly toolchain and cargo-fuzz (`cargo install --locked cargo-fuzz`). The repository tracks the
+starting inputs in `fuzz/corpus/byte_glob_matches`. A run writes the new inputs it finds into the
+first directory it is given, so give it a scratch directory first and the tracked corpus second.
+Bound the run with libFuzzer's `-max_total_time`, in seconds:
+
+```sh
+mkdir -p "$TMPDIR/byte_glob"
+cargo +nightly fuzz run byte_glob_matches "$TMPDIR/byte_glob" fuzz/corpus/byte_glob_matches -- -max_total_time=60
+```
+
+The run then leaves the tracked corpus as it was. A crash input lands in `fuzz/artifacts/`, which git
+ignores, and the run prints its path. A run given no directory writes into the tracked corpus;
+`git clean -n fuzz/corpus` lists what it added and `git clean -f fuzz/corpus` removes it.
 
 ## BUGS
 
@@ -134,7 +213,7 @@ cargo +nightly fuzz run byte_glob_matches   # cargo-fuzz; checks against a separ
 
 ## Minimum Rust version
 
-Rust 1.88.
+Rust 1.85, the first release with the 2024 edition, which the crate uses.
 
 ## License
 

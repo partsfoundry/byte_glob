@@ -34,10 +34,10 @@
 //!   whether to offer them.
 //!
 //! A malformed pattern means itself, and there is no `**`, qualifier or POSIX class.
-//! The work of [`match_steps`] is bounded by [`step_bound`]. [`has_magic`]
-//! is not counted: it decodes a `[` by scanning to its closing `]` or the end,
-//! so a pattern of `n` unterminated brackets costs about `n * n / 2` byte reads, which is
-//! small at the lengths of a shell word.
+//! The work of [`match_steps`] is bounded by [`step_bound`]. [`has_magic`] and [`Pattern::new`]
+//! are not counted: each decodes a `[` by scanning to its closing `]` or the end, so a pattern of
+//! `n` unterminated brackets costs about `n * n / 2` byte reads, which is small at the lengths of a
+//! shell word.
 //!
 //! # Syntax
 //! | syntax | meaning |
@@ -243,10 +243,19 @@ pub fn matches_with(pattern: &[u8], name: &[u8], options: MatchOptions) -> bool 
 /// **Could this pattern match anything other than one fixed name?**
 ///
 /// True when the pattern contains an unescaped `*` or `?`, or a bracket expression that is actually
-/// closed. False means the pattern is a literal: it names exactly one file, with its escapes stripped.
+/// closed. False means the pattern is a literal: under case-sensitive matching, the default, it
+/// names exactly one file, with its escapes stripped. Under [`Case::AsciiInsensitive`] a literal
+/// matches every name that differs from it only in the case of ASCII letters, so `a` matches `a`
+/// and `A`; `has_magic` answers the same under either rule, and a caller that folds case and wants
+/// one name must enumerate when the literal holds a letter.
 ///
 /// Precise rather than eager, so an unterminated `[` is a literal byte: a false "yes" costs the
 /// shell a directory enumeration for a word that names one file.
+///
+/// It reads each `[` as far as its closing `]` or the end of the pattern, so a pattern of `n`
+/// unterminated brackets costs about `n * n / 2` byte reads, about 8.4 million for 4,096 of them.
+/// [`step_bound`] does not count this; a caller that budgets work by `step_bound` alone also caps
+/// the pattern's length.
 ///
 /// # Examples
 ///
@@ -453,7 +462,11 @@ fn match_steps_under(
 /// `?` after a `*` costs one pass rather than one pass per byte the `*` could absorb.
 ///
 /// It borrows the pattern and allocates nothing. [`Pattern::new`] reads the pattern once, at the
-/// cost of [`has_magic`]; for a pattern used once, [`matches()`] is as fast.
+/// cost of [`has_magic`]: about `n * n / 2` byte reads for `n` unterminated brackets, which
+/// [`step_bound`] does not count. For a pattern used once, [`matches()`] is as fast.
+///
+/// The `Debug` output shows the prepared fields. It is for reading while debugging, and its form
+/// may change in any release.
 ///
 /// ```
 /// use byte_glob::Pattern;
@@ -547,11 +560,19 @@ impl<'a> Pattern<'a> {
 
 /// **The most steps a match of these two lengths can cost**, computable before matching starts.
 ///
-/// At most `name_bytes + 1` backtracks, between two of them `i + j` strictly increases up to
-/// `name_bytes + pattern_bytes`, and each iteration is at most one pass over the pattern to decode and
-/// one to test a bracket expression. Saturating, so absurd lengths give `usize::MAX` rather than a
-/// wrapped bound. Loose on purpose: the point is polynomial in both lengths with no term in the
-/// number of `*`s. The README, "How it avoids blowup", gives the argument.
+/// A step is what [`match_steps`] counts in [`MatchOutcome::steps`]: one byte of pattern examined.
+/// The matcher keeps one backtrack point, the most recent `*`, and each backtrack lets that `*`
+/// absorb one more name byte, so a match makes at most `name_bytes + 1` backtracks. Between two
+/// backtracks the name position plus the pattern position strictly increases, up to
+/// `name_bytes + pattern_bytes`, and each iteration reads the pattern at most twice: once to decode
+/// an element and once to test a bracket expression. The bound multiplies those counts. It is
+/// loose on purpose: the point is that it is polynomial in the two lengths, with no term in the
+/// number of `*`s.
+///
+/// It counts matching only. Preparing a [`Pattern`] and calling [`has_magic`] are not counted;
+/// each costs about `n * n / 2` byte reads for a pattern of `n` unterminated brackets.
+///
+/// Saturating, so absurd lengths give `usize::MAX` rather than a wrapped bound.
 ///
 /// # Examples
 ///

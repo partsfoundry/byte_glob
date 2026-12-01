@@ -3,12 +3,12 @@ Falsifies `byte_glob::verification::a_negated_class_is_the_exact_complement_of_t
 The defect: `class_at` consumes the `!` of `[!...]` but never applies the negation, so `[!ab]` matches exactly
 what `[ab]` matches.
 
-Expected to fail: the harness's `assert_eq!(matches_with(&plain, ..), !matches_with(&negated, ..))`.
+Expected to fail: the harness's assertion "a byte matched both or neither of a class and its negation".
 
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -354,7 +354,7 @@
+@@ -704,7 +704,7 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
          };
          scanned += 1;
          if byte == b']' && !at_start {
