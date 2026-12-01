@@ -7,6 +7,19 @@
 
 use super::*;
 
+/// Asserts a property with a fixed message that a failing run names. Kani 0.68.0 prints a
+/// placeholder for an `assert!` message in a `no_std` crate, so the proofs call `kani::assert`.
+/// The lint pass compiles these harnesses under clippy against a stand-in for Kani that lacks
+/// `kani::assert`, so there the same check is an `assert!`.
+macro_rules! property {
+    ($condition:expr, $message:literal $(,)?) => {{
+        #[cfg(not(clippy))]
+        kani::assert($condition, $message);
+        #[cfg(clippy)]
+        assert!($condition, $message);
+    }};
+}
+
 /// **Three, measured rather than chosen**: four bytes each passed 3 gigabytes and ten minutes. Three
 /// reaches `[a]`, `\*a`, a trailing backslash, an unterminated bracket and two stars; `[!a]`
 /// and `[a-b]` are reached by `a_negated_class_is_the_exact_complement_of_the_class`.
@@ -68,7 +81,7 @@ fn the_cost_never_exceeds_the_bound() {
     let (plen, nlen) = any_lengths();
 
     let steps = match_steps(&pattern[..plen], &name[..nlen], any_dot()).steps;
-    kani::assert(
+    property!(
         steps <= step_bound(plen, nlen),
         "the step count exceeded step_bound",
     );
@@ -95,7 +108,7 @@ fn no_magic_means_the_pattern_is_its_own_only_match() {
     kani::assume(!has_magic(p));
     let mut buf = [0u8; P];
     let lit = literal(p, &mut buf).expect("a magic-free pattern always has a literal");
-    kani::assert(
+    property!(
         matches_with(p, n, ORDINARY) == (n == lit),
         "a pattern with no magic did not match exactly itself",
     );
@@ -115,24 +128,24 @@ fn star_matches_anything_and_question_matches_one_byte() {
     kani::assume(nlen <= N);
     let n = &name[..nlen];
 
-    kani::assert(
+    property!(
         matches_with(b"*", n, ORDINARY),
         "`*` did not match every name",
     );
-    kani::assert(
+    property!(
         matches_with(b"**", n, ORDINARY),
         "`**` did not match every name",
     );
-    kani::assert(
+    property!(
         matches_with(b"?", n, ORDINARY) == (nlen == 1),
         "`?` did not match exactly the one-byte names",
     );
-    kani::assert(
+    property!(
         matches_with(b"??", n, ORDINARY) == (nlen == 2),
         "`??` did not match exactly the two-byte names",
     );
     // `*` around anything still matches everything that thing matches.
-    kani::assert(
+    property!(
         matches_with(b"*?*", n, ORDINARY) == (nlen >= 1),
         "`*?*` did not match exactly the names of one byte or more",
     );
@@ -163,16 +176,16 @@ fn the_dot_rule_only_touches_names_that_start_with_a_dot() {
 
     if n.first() == Some(&b'.') {
         // Special is never more permissive, and is permissive only for a pattern that says `.`.
-        kani::assert(
+        property!(
             !special || ordinary,
             "the dot rule matched a dotfile that the ordinary rule refuses",
         );
-        kani::assert(
+        property!(
             !special || opens_with_a_literal_dot(p),
             "the dot rule let a pattern without a literal leading dot match a dotfile",
         );
     } else {
-        kani::assert(
+        property!(
             special == ordinary,
             "the dot rule changed the answer for a name that does not start with a dot",
         );
@@ -199,7 +212,7 @@ fn a_negated_class_is_the_exact_complement_of_the_class() {
     let negated = [b'[', b'!', body[0], body[1], b']'];
     let name = [c];
 
-    kani::assert(
+    property!(
         matches_with(&plain, &name, ORDINARY) != matches_with(&negated, &name, ORDINARY),
         "a byte matched both or neither of a class and its negation",
     );
@@ -231,12 +244,12 @@ fn the_case_fold_ignores_the_case_of_the_name() {
     let lower = c.to_ascii_lowercase();
 
     let as_given = decode(p, 0, c, Case::AsciiInsensitive);
-    kani::assert(
+    property!(
         as_given == decode(p, 0, lower, Case::AsciiInsensitive),
         "the case fold decoded a name byte and its lowercase differently",
     );
     if let Some((Element::Byte { byte, .. }, _)) = as_given {
-        kani::assert(
+        property!(
             literal_matches(byte, c, Case::AsciiInsensitive)
                 == literal_matches(byte, lower, Case::AsciiInsensitive),
             "the case fold matched a literal against a name byte and its lowercase differently",
