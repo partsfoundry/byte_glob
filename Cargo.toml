@@ -2,7 +2,7 @@
 name = "byte_glob"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.85"
 description = "An fnmatch-style glob matcher over bytes for one file name: total, allocation-free, with a cost bound and Kani proofs"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/partsfoundry/byte_glob"

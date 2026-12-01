@@ -8,7 +8,7 @@ Expected to fail: the unwinding assertion on the match loop in `match_steps`, re
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -231,7 +231,6 @@
+@@ -436,7 +436,6 @@ fn match_steps_under(
              // Retry with the last `*` absorbing one more byte. `star_absorbed` only ever grows, and
              // it is bounded by the name's length, which is what makes the total work polynomial.
              Some(resume) => {

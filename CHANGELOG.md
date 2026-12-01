@@ -14,6 +14,11 @@ sentence beside it.
 - `LeadingDot` and `Case` are `#[non_exhaustive]`, so a later rule is not a breaking change. `LeadingDot` and `MatchOutcome` derive `Hash`, so a caller can key a map on them.
 - Named the struct `match_steps` returns `MatchOutcome` in place of `Outcome`, so the name says what it holds when a caller imports it alone. There is no alias of the old name, because no release carries it.
 - The crate page opens with a summary and examples, and the README's examples run as doctests. The manifest names the documentation and the `no-std::no-alloc` and `filesystem` categories.
+- The minimum Rust version is 1.85, the first release with the 2024 edition, which the crate uses; 1.88 asked for more than the crate needs.
+- The rustdoc says that a literal under `Case::AsciiInsensitive` matches every case of its letters, and that the `Debug` output of `Pattern` is not stable. It says that `Pattern::new` and `has_magic` cost about `n * n / 2` byte reads, which `step_bound` does not count. The `step_bound` rustdoc gives its argument in full.
+- The README says how to add the bare-metal targets, install Kani, run one proof, read a passing run, check a falsification patch, bound a fuzz run without touching the tracked corpus, and check the minimum Rust version.
+- The proof harnesses assert with `kani::assert` and a fixed message, so a failing run names the
+  property; Kani prints a placeholder for an `assert!` message in a `no_std` crate.
 
 ## BUGS
 
