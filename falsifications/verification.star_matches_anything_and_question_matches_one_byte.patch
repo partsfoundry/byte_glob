@@ -7,7 +7,7 @@ Expected to fail: the harness's assertion "`?` did not match exactly the one-byt
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -378,7 +378,7 @@ fn match_steps_under(
+@@ -392,7 +392,7 @@ fn match_steps_under(
              // The name is spent. Nothing can be gained by backtracking, since that only makes the
              // `*` absorb more of a name that has no more bytes, so the answer is fixed: whatever is
              // left of the pattern has to be able to match emptiness, and only `*` can.
@@ -15,4 +15,4 @@ diff --git a/src/lib.rs b/src/lib.rs
 +            while matches!(pattern.get(j), Some(&b'*') | Some(&b'?')) {
                  j += 1;
                  steps += 1;
-             }
+                 #[cfg(test)]

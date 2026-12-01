@@ -373,7 +373,21 @@ fn match_steps_under(
     let mut star_next: Option<usize> = None;
     let mut star_absorbed = 0usize;
 
+    // In the tests, every pass of the loop checks that it made progress: each pass either lets the
+    // `*` absorb more of the name or moves the name position plus the pattern position forward, so
+    // that pair, compared in that order, only grows. A change that breaks this fails a test at
+    // once instead of hanging it.
+    #[cfg(test)]
+    let mut progress = None;
+
     loop {
+        #[cfg(test)]
+        {
+            let now = Some((star_absorbed, i + j));
+            assert!(now > progress, "a pass of the match loop made no progress");
+            progress = now;
+        }
+
         if i >= n {
             // The name is spent. Nothing can be gained by backtracking, since that only makes the
             // `*` absorb more of a name that has no more bytes, so the answer is fixed: whatever is
@@ -381,6 +395,11 @@ fn match_steps_under(
             while pattern.get(j) == Some(&b'*') {
                 j += 1;
                 steps += 1;
+                #[cfg(test)]
+                assert!(
+                    j <= pattern.len() && steps <= step_bound(pattern.len(), n),
+                    "the trailing stars ran past the pattern or past the step bound",
+                );
             }
             return MatchOutcome {
                 matched: j == pattern.len(),
@@ -675,6 +694,18 @@ fn decode(pattern: &[u8], j: usize, c: u8, case: Case) -> Option<(Element, usize
         }
         _ => (Element::Byte { byte, next: j + 1 }, 1),
     };
+    // In the tests, every element is checked to end past where it starts, since each caller loops
+    // until the pattern runs out. A change that breaks that fails a test at once instead of hanging.
+    #[cfg(test)]
+    assert!(
+        match elem.0 {
+            Element::Star => true,
+            Element::Any { next } | Element::Byte { next, .. } | Element::Class { next, .. } => {
+                next > j
+            }
+        },
+        "a pattern element did not advance past where it starts",
+    );
     Some(elem)
 }
 
@@ -698,7 +729,21 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
     let mut hit = false;
     let mut at_start = true;
 
+    // In the tests, every pass of the scan checks that it moved forward through the pattern, so a
+    // change that breaks this fails a test at once instead of hanging it.
+    #[cfg(test)]
+    let mut previous = None;
+
     loop {
+        #[cfg(test)]
+        {
+            assert!(
+                Some(k) > previous,
+                "a pass of the bracket scan made no progress"
+            );
+            previous = Some(k);
+        }
+
         let Some(&byte) = pattern.get(k) else {
             return (None, scanned);
         };
