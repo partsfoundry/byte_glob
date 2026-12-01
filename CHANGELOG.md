@@ -3,7 +3,7 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
-## Unreleased
+## 0.1.0-pre.1
 
 - First version.
 - Removed the public function `literal`. Nothing outside the crate's own tests, proofs and fuzz target called it. `has_magic` still tells a caller whether a pattern names exactly one file. An item removed before the first release costs no user, while one removed after it would break users. The proof of that property now reads the name through a private helper that exists only under test and Kani.
