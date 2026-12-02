@@ -573,13 +573,31 @@ fn the_case_fold_matches_either_case_of_an_ascii_letter() {
 }
 
 /// **Under the fold, a negated class rejects a letter when either case of it is a member.** The fold
-/// applies before the negation, as glibc's `fnmatch(3)` does with `FNM_CASEFOLD`, so `[!a]` turns
-/// away both cases of `a`. Pinned so the order cannot drift.
+/// applies before the negation, as OpenBSD's `lib/libc/gen/fnmatch.c` does with `FNM_CASEFOLD`
+/// (`fnmatch_ch` folds each member test, then applies the negation), so `[!a]` turns away both
+/// cases of `a`. POSIX.1-2024 XBD 4.1 read word for word asks for the other order (`A` matches
+/// `[!a]`, so its case counterpart `a` would too); this crate keeps the narrower answer. Pinned so
+/// the order cannot drift.
 #[test]
 fn the_case_fold_applies_before_a_negation() {
     assert!(!matches_with(b"[!a]", b"a", FOLDED));
     assert!(!matches_with(b"[!a]", b"A", FOLDED));
     assert!(!matches_with(b"[!A]", b"a", FOLDED));
+}
+
+/// **Under the fold, a range is read in the pattern's own byte order, and the name's byte matches
+/// when either case of it falls inside.** `[Z-a]` runs from `0x5A` to `0x61`, so `Z` is a member and
+/// the fold admits `z`, as POSIX.1-2024 XBD 4.1 requires (a string that matches with any letter
+/// swapped for its other case matches too). OpenBSD's `fnmatch.c` folds the endpoints instead and
+/// turns `z` away; its header calls a range of mixed case undefined. Pinned so the rule cannot drift.
+#[test]
+fn the_case_fold_reads_a_mixed_case_range_in_byte_order() {
+    assert!(matches_with(b"[Z-a]", b"z", FOLDED));
+    assert!(matches_with(b"[Z-a]", b"Z", FOLDED));
+    assert!(matches_with(b"[Z-a]", b"_", FOLDED));
+    assert!(matches_with(b"[Z-a]", b"A", FOLDED));
+    assert!(!matches_with(b"[Z-a]", b"b", FOLDED));
+    assert!(!matches_with(b"[Z-a]", b"y", FOLDED));
 }
 
 /// The fold charges a step for what it charges without one, so the bound holds unchanged on the
