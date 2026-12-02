@@ -111,7 +111,7 @@ Every row is a place a real implementation has been wrong, and a test pins it.
 | `[a-]` | matches `a` and `-` | a `-` with nothing after it is a member, not a range |
 | `[-a]` | matches `-` and `a` | the same rule at the other end |
 | `[z-a]` | matches nothing | a reversed range is empty, the answer that cannot grant more |
-| `[\]]` | matches `]` | POSIX has no escapes in brackets; glibc and bash honor one |
+| `[\]]` | matches `]` | a backslash escapes inside brackets too: POSIX.1-2024 Shell and Utilities 2.14.1 leaves that unspecified for the shell only, and OpenBSD `fnmatch.c` honors it |
 | `a\` | matches `a\` | a trailing backslash has nothing to escape |
 | empty pattern | matches only the empty name | |
 | `[[:alpha:]]` | matches `a]`, `:]`, ... | no POSIX classes: the class `[[:alpha:]` then a literal `]` |

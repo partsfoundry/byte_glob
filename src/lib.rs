@@ -662,7 +662,9 @@ fn decode(pattern: &[u8], j: usize, c: u8, case: Case) -> Option<(Element, usize
                 },
                 2,
             ),
-            // Nothing to escape. bash and fnmatch(3) both read this as the backslash itself.
+            // Nothing to escape. POSIX.1-2024 leaves a trailing unescaped backslash unspecified
+            // (XCU 2.14.1, and XSH `fnmatch()`); OpenBSD's `lib/libc/gen/fnmatch.c` (rule 5 of
+            // its header) reads it as the backslash itself, and so does this crate.
             None => (
                 Element::Byte {
                     byte: b'\\',
@@ -753,9 +755,10 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
         }
         at_start = false;
 
-        // An escape inside a class, which is how `[\]]` names a `]`. Strict POSIX bracket
-        // expressions have no escapes; glibc's fnmatch and bash both honor one, and matching them
-        // is worth more than matching the standard nobody implements.
+        // An escape inside a class, which is how `[\]]` names a `]`. POSIX.1-2024 XCU 2.14.1
+        // leaves a backslash inside a bracket expression unspecified for the shell only, so for
+        // `fnmatch()` without `FNM_NOESCAPE` it escapes there as it does outside one. OpenBSD's
+        // `lib/libc/gen/fnmatch.c` (`fnmatch_ch`) honors it the same way.
         let (lo, after_lo) = if byte == b'\\' && k + 1 < pattern.len() {
             scanned += 1;
             (pattern[k + 1], k + 2)
@@ -773,8 +776,13 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
                 (pattern[start], start + 1)
             };
             scanned += after_hi - after_lo;
-            // A reversed range (`[z-a]`) is empty. POSIX calls it undefined; glibc makes it match
-            // nothing, which is the answer that cannot surprise anyone into a larger grant.
+            // A reversed range (`[z-a]`) is empty. POSIX.1-2024 XBD 9.3.5 leaves it unspecified
+            // whether an empty range matches nothing or is invalid. With case significant, OpenBSD's
+            // `lib/libc/gen/fnmatch.c` tests `start <= c && c <= end`, which matches nothing, and
+            // that is the answer that cannot surprise anyone into a larger grant. Under
+            // `FNM_CASEFOLD` OpenBSD also tests the lowercased endpoints, so its `[a-Z]` matches
+            // every letter; here it stays empty under either case rule (`folded_class` only asks
+            // about the other case of the name's byte).
             if lo <= c && c <= hi {
                 hit = true;
             }
@@ -831,9 +839,12 @@ const fn other_case(c: u8) -> u8 {
 
 /// Does the pattern begin with a literal `.`?
 ///
-/// `.` and `\.` do; `[.]`, `*` and `?` do not. That is glibc's `FNM_PERIOD` rule, and the reason a
-/// bracket expression does not count is that the rule exists to stop a *wildcard* reaching a
-/// dotfile, and a class is a wildcard however few members it has.
+/// `.` and `\.` do; `[.]`, `*` and `?` do not. POSIX.1-2024 Shell and Utilities 2.14.3 rule 2,
+/// which `FNM_PERIOD` in the System Interfaces page for `fnmatch()` refers to, requires the answers
+/// for `.`, `\.`, `*` and `?`, and leaves `[.]` unspecified; OpenBSD's `lib/libc/gen/fnmatch.c`
+/// (rule 2 of its header) refuses it, and so does this crate.
+/// The rule exists to stop a *wildcard* reaching a dotfile, and a class is a wildcard however few
+/// members it has.
 fn opens_with_a_literal_dot(pattern: &[u8]) -> bool {
     matches!(
         decode(pattern, 0, 0, Case::Sensitive),
