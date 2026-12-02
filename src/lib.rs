@@ -839,10 +839,10 @@ const fn other_case(c: u8) -> u8 {
 
 /// Does the pattern begin with a literal `.`?
 ///
-/// `.` and `\.` do; `[.]`, `*` and `?` do not. POSIX.1-2024 XCU 2.14.3 rule 2 (which `FNM_PERIOD`
-/// in XSH `fnmatch()` refers to) requires the answers for `.`, `\.`, `*` and `?`, and leaves `[.]`
-/// unspecified; OpenBSD's `lib/libc/gen/fnmatch.c` (rule 2 of its header) refuses it, and so does
-/// this crate.
+/// `.` and `\.` do; `[.]`, `*` and `?` do not. POSIX.1-2024 Shell and Utilities 2.14.3 rule 2,
+/// which `FNM_PERIOD` in the System Interfaces page for `fnmatch()` refers to, requires the answers
+/// for `.`, `\.`, `*` and `?`, and leaves `[.]` unspecified; OpenBSD's `lib/libc/gen/fnmatch.c`
+/// (rule 2 of its header) refuses it, and so does this crate.
 /// The rule exists to stop a *wildcard* reaching a dotfile, and a class is a wildcard however few
 /// members it has.
 fn opens_with_a_literal_dot(pattern: &[u8]) -> bool {

@@ -575,9 +575,9 @@ fn the_case_fold_matches_either_case_of_an_ascii_letter() {
 /// **Under the fold, a negated class rejects a letter when either case of it is a member.** The fold
 /// applies before the negation, as OpenBSD's `lib/libc/gen/fnmatch.c` does with `FNM_CASEFOLD`
 /// (`fnmatch_ch` folds each member test, then applies the negation), so `[!a]` turns away both
-/// cases of `a`. POSIX.1-2024 XBD 4.1 read word for word asks for the other order (`A` matches
-/// `[!a]`, so its case counterpart `a` would too); this crate keeps the narrower answer. Pinned so
-/// the order cannot drift.
+/// cases of `a`. POSIX.1-2024 Base Definitions 4.1 read word for word asks for the other
+/// order (`A` matches `[!a]`, so its case counterpart `a` would too); this crate keeps the narrower
+/// answer. Pinned so the order cannot drift.
 #[test]
 fn the_case_fold_applies_before_a_negation() {
     assert!(!matches_with(b"[!a]", b"a", FOLDED));
@@ -586,13 +586,13 @@ fn the_case_fold_applies_before_a_negation() {
 }
 
 /// **Under the fold, a range is read in the pattern's own byte order, and the name's byte matches
-/// when either case of it falls inside.** `[Z-a]` runs from `0x5A` to `0x61`, so `Z` is a member and
-/// the fold admits `z`, as POSIX.1-2024 XBD 4.1 requires (a string that matches with any letter
-/// swapped for its other case matches too). OpenBSD's `fnmatch.c` folds the endpoints instead and
-/// turns `z` and `A` away; its header calls a range of mixed case undefined. The two differ on any
-/// folded range whose endpoints are not letters of one case, in both directions: OpenBSD's `[a-Z]`
-/// matches every letter and its `[@-Z]` matches `[`, where this crate matches neither, the
-/// narrower answer. Pinned so the rule cannot drift.
+/// when either case of it falls inside.** `[Z-a]` runs from `0x5A` to `0x61`, so `Z` is a member
+/// and the fold admits `z`, as POSIX.1-2024 Base Definitions 4.1 requires (a string that matches
+/// with any letter swapped for its other case matches too). OpenBSD's `fnmatch.c` folds the
+/// endpoints instead and turns `z` and `A` away; its header calls a range of mixed case undefined.
+/// The two differ on any folded range whose endpoints are not letters of one case, in both
+/// directions: OpenBSD's `[a-Z]` matches every letter and its `[@-Z]` matches `[`, where this crate
+/// matches neither, the narrower answer. Pinned so the rule cannot drift.
 #[test]
 fn the_case_fold_reads_a_mixed_case_range_in_byte_order() {
     assert!(matches_with(b"[Z-a]", b"z", FOLDED));
