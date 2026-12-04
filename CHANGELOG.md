@@ -3,6 +3,10 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## 0.1.0-pre.2
+
+- No change to the library's behavior. The source differs from `0.1.0-pre.1` only in comments, which now cite POSIX.1-2024 and OpenBSD `fnmatch.c` for the matching rules, and in one added test that pins how a folded range of mixed case is read.
+
 ## 0.1.0-pre.1
 
 - First version.
