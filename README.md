@@ -38,10 +38,10 @@ candidate, which is more authority than listing a directory) and no POSIX (Porta
   before any backtracking.
 - `has_magic(pattern)`: is the word a pattern at all. False means the pattern names exactly one
   file.
-- `match_steps(pattern, name, options)` and `step_bound(pattern_bytes, name_bytes)`: the cost of a
-  match, and the most it can be, computed from the two lengths alone. `match_steps` returns a
-  `MatchOutcome` whose `matched` is the answer and whose `steps` is at most `step_bound`; the exact
-  count is not promised across versions.
+- `match_steps(pattern, name, options)` and `step_bound(pattern_length_bytes, name_length_bytes)`:
+  the cost of a match, and the most it can be, computed from the two lengths alone. `match_steps`
+  returns a `MatchOutcome` whose `matched` is the answer and whose `steps` is at most `step_bound`;
+  the exact count is not promised across versions.
 
 Syntax: `*` any run of bytes, `?` one byte, `[abc]` a set, `[a-z]` a range, `[!abc]` or `[^abc]` the
 complement, `\x` the byte `x`, anything else itself.
@@ -86,9 +86,9 @@ up to four bytes and every name of up to three, under every rule.
 
 The matcher keeps exactly one backtrack point, the most recent `*`, which is the algorithm
 `fnmatch` implementations use to avoid the exponential split a recursive matcher tries. A retry
-position advances monotonically, so a match makes at most `name_bytes + 1` backtracks, and between
-two of them the name position plus the pattern position strictly increases. The work is polynomial
-in the two lengths with no term in the number of `*`s. `has_magic` and `Pattern::new` are not
+position advances monotonically, so a match makes at most `name_length_bytes + 1` backtracks, and
+between two of them the name position plus the pattern position strictly increases. The work is
+polynomial in the two lengths with no term in the number of `*`s. `has_magic` and `Pattern::new` are not
 counted by `match_steps` or `step_bound`: each decodes a `[` by scanning to its closing `]`, so `n`
 unterminated brackets cost about `n * n / 2` byte reads, about 8.4 million for 4,096 of them. A
 caller that budgets work by `step_bound` alone also caps the pattern's length.
