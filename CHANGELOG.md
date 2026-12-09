@@ -3,6 +3,10 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## 0.1.0-pre.3
+
+- Every count of bytes puts a quantity word before `_bytes`. The parameters of `step_bound`, `pattern_bytes` and `name_bytes`, are now `pattern_length_bytes` and `name_length_bytes`: each is a number of bytes in one particular pattern or name, not a slice, so the extent of that run takes `length`. No behavior changes.
+
 ## 0.1.0-pre.2
 
 - No change to the library's behavior. The source differs from `0.1.0-pre.1` only in comments and one added test. The comments now cite the Portable Operating System Interface (POSIX) standard of 2024 and OpenBSD `fnmatch.c` for the matching rules. The test pins how a folded range of mixed case is read.

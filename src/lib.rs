@@ -581,12 +581,12 @@ impl<'a> Pattern<'a> {
 ///
 /// A step is what [`match_steps`] counts in [`MatchOutcome::steps`]: one byte of pattern examined.
 /// The matcher keeps one backtrack point, the most recent `*`, and each backtrack lets that `*`
-/// absorb one more name byte, so a match makes at most `name_bytes + 1` backtracks. Between two
-/// backtracks the name position plus the pattern position strictly increases, up to
-/// `name_bytes + pattern_bytes`, and each iteration reads the pattern at most twice: once to decode
-/// an element and once to test a bracket expression. The bound multiplies those counts. It is
-/// loose on purpose: the point is that it is polynomial in the two lengths, with no term in the
-/// number of `*`s.
+/// absorb one more name byte, so a match makes at most `name_length_bytes + 1` backtracks.
+/// Between two backtracks the name position plus the pattern position strictly increases, up to
+/// `name_length_bytes + pattern_length_bytes`, and each iteration reads the pattern at most twice:
+/// once to decode an element and once to test a bracket expression. The bound multiplies those
+/// counts. It is loose on purpose: the point is that it is polynomial in the two lengths, with no
+/// term in the number of `*`s.
 ///
 /// It counts matching only. Preparing a [`Pattern`] and calling [`has_magic`] are not counted;
 /// each costs about `n * n / 2` byte reads for a pattern of `n` unterminated brackets.
@@ -610,13 +610,15 @@ impl<'a> Pattern<'a> {
 /// // Saturating: absurd lengths give the largest bound, not a wrapped one.
 /// assert_eq!(step_bound(usize::MAX, usize::MAX), usize::MAX);
 /// ```
-pub const fn step_bound(pattern_bytes: usize, name_bytes: usize) -> usize {
-    let iterations = name_bytes
-        .saturating_add(2)
-        .saturating_mul(name_bytes.saturating_add(pattern_bytes).saturating_add(1));
+pub const fn step_bound(pattern_length_bytes: usize, name_length_bytes: usize) -> usize {
+    let iterations = name_length_bytes.saturating_add(2).saturating_mul(
+        name_length_bytes
+            .saturating_add(pattern_length_bytes)
+            .saturating_add(1),
+    );
     iterations
-        .saturating_mul(pattern_bytes.saturating_mul(2).saturating_add(2))
-        .saturating_add(pattern_bytes)
+        .saturating_mul(pattern_length_bytes.saturating_mul(2).saturating_add(2))
+        .saturating_add(pattern_length_bytes)
         .saturating_add(2)
 }
 
