@@ -16,10 +16,10 @@ result.
 - Its guides were the README and the rustdoc (from `cargo doc`), and it had to report as a finding
   every other file it read. It opened no source file. It listed the repository's files to find the
   falsification patches, which the README did not locate, and ran `git apply --stat` on one.
-- Task text, in short: get the crate building and its tests and proofs passing from the README;
-  then, in a separate crate with a path dependency on the clone, write a program that exercises
-  what the docs claim; then write up what the crate is. They also told it to say whenever it
-  guessed and to write down every question it would have asked a person.
+- Task text, in short: get the crate building and its tests and proofs passing from the README.
+  Then write a separate crate with a path dependency on the clone that exercises what the docs
+  claim, and write up what the crate is. They also told it to say whenever it guessed and to write
+  down every question it would have asked a person.
 - Every cargo and Kani command ran under a 12 GiB memory cap.
 
 ## Result
@@ -94,8 +94,8 @@ README had not said that the repository tracks the corpus.
 10. Neither the crate's opening line nor `step_bound` said that `has_magic` and `Pattern::new` cost
     work outside the bound. The stranger measured 23 milliseconds for `has_magic` and 17 for
     `Pattern::new` on 4,096 `[` bytes. The rustdoc of `has_magic`, `Pattern`, `step_bound` and the
-    crate, and the README, now give that cost, about `n * n / 2` byte reads for `n` unterminated
-    brackets, and say a caller budgeting by `step_bound` alone also caps the pattern's length.
+    crate, and the README, now give that cost: about `n * n / 2` byte reads for `n` unterminated
+    brackets. They also say a caller budgeting by `step_bound` alone also caps the pattern's length.
 11. The `Pattern` rustdoc did not say whether its `Debug` output, which shows the prepared fields,
     is stable. It now says the form may change in any release.
 12. The `step_bound` rustdoc deferred its argument to the README. It now gives the argument in
@@ -103,6 +103,6 @@ README had not said that the repository tracks the corpus.
     bound leaves out.
 
 Question 10 needed no finding of its own. In a `no_std` crate Kani 0.68.0 prints that placeholder
-even for `assert!` with a fixed message, so the harnesses now assert with `kani::assert` and a
+even for `assert!` with a fixed message. So the harnesses now assert with `kani::assert` and a
 fixed message, which Kani prints, and each falsification patch names the message its run should
 fail with.
