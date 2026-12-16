@@ -5,10 +5,12 @@ what `[ab]` matches.
 
 Expected to fail: the harness's assertion "a byte matched both or neither of a class and its negation".
 
+Region: 1 src/lib.rs class_at sha256:f9c4cde9b30ce02072ae4ba640e9c1ba440c6050690fe2e57213c750346a82e2
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -704,7 +704,7 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
+@@ -753,7 +753,7 @@
          };
          scanned += 1;
          if byte == b']' && !at_start {

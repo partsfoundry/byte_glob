@@ -5,10 +5,12 @@ with the same pattern position. A pattern like `*a` against `b` loops forever.
 
 Expected to fail: the unwinding assertion on the match loop in `match_steps`, reached through the harness's `match_steps` call: the loop no longer runs out of work.
 
+Region: 1 src/lib.rs match_steps_under sha256:a4a746149c451ab6068d69a9bc340604fb778dd5ff4ed631390a9281a9e193bb
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -436,7 +436,6 @@ fn match_steps_under(
+@@ -455,7 +455,6 @@
              // Retry with the last `*` absorbing one more byte. `star_absorbed` only ever grows, and
              // it is bounded by the name's length, which is what makes the total work polynomial.
              Some(resume) => {

@@ -6,10 +6,12 @@ the name's byte, so `[a]` matches `a` but not `A` while a literal `a` matches bo
 Expected to fail: the harness's assertion "the case fold decoded a name byte and its lowercase
 differently".
 
+Region: 1 src/lib.rs folded_class sha256:47a9636168b8a669a53088a6bb64968621065e296d0e5f56e4dd923f923cece5
+
 diff --git a/src/lib.rs b/src/lib.rs
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -751,7 +751,7 @@ fn class_at(pattern: &[u8], open: usize, c: u8) -> (Option<(bool, usize)>, usize
+@@ -806,7 +806,7 @@
  /// which is both cases hitting the complement. A byte that is not an ASCII letter has no other
  /// case and costs no second pass.
  fn folded_class(pattern: &[u8], open: usize, c: u8, hit: bool) -> (bool, usize) {
