@@ -754,7 +754,7 @@ fn a_prepared_pattern_agrees_at_length() {
 }
 
 #[test]
-fn the_case_fold_charges_its_second_pass_over_a_class() {
+fn the_case_fold_charges_the_other_case_scan_over_a_class() {
     // `[a]` costs three pattern bytes to scan. Against a letter the fold scans it again for the
     // other case, and the step count says so; a byte with no other case costs no second pass.
     assert_eq!(match_steps(b"[a]", b"a", ORDINARY).steps, 3);
