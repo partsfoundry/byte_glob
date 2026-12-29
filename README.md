@@ -11,8 +11,20 @@ bound a caller can compute before matching, and seven Kani proofs of its corners
 
 Three things a caller does not guess:
 
-- Bytes, not characters. The match is `fnmatch(3)` in the C locale, so `?` matches one byte,
-  which is half of a two-byte UTF-8 character.
+- Bytes, not characters. The match follows `fnmatch(3)` in the C locale with `FNM_PERIOD`, so
+  `?` matches one byte, which is half of a two-byte UTF-8 character. With case significant, it
+  differs from glibc's `fnmatch(3)` in these known ways:
+  - No POSIX (Portable Operating System Interface) character classes: `[[:digit:]]` does not
+    match `7`.
+  - No collating symbols: `[[.a.]]` does not match `a`.
+  - No equivalence classes: `[[=a=]]` does not match `a`.
+  - A trailing backslash is a literal byte: `a\` matches `a\`, where glibc matches nothing.
+  - Inside brackets, `[.` and `[=` are ordinary members: `[a[.]` and `[a[=]` match `a`, where
+    glibc does not.
+  - An unterminated `[` stays literal before a final `-`: `[a-` matches `[a-`, where glibc
+    matches nothing.
+  - After a leading `*?`, a bracket expression can match a `.` that is the second byte of the
+    name: `*?[.]txt` matches `a.txt`, where glibc with `FNM_PERIOD` does not.
 - One name, not a path. `/` is an ordinary byte, so `matches(b"*.txt", b"dir/notes.txt")` is
   `true`. A caller that matches a path splits it first. Recursive descent (`**`) belongs to the
   layer that walks directories, because descending is an authority, not a match.
@@ -24,7 +36,7 @@ Three things a caller does not guess:
 A malformed pattern means itself: an unterminated `[` is a literal `[`, and a trailing `\` is a
 literal `\`. There is no error case, because a pattern comes from outside and an error path for
 every typo is a cost. There are no `**`, no zsh-style qualifiers (they need type, time and size per
-candidate, which is more authority than listing a directory) and no POSIX (Portable Operating System Interface) classes.
+candidate, which is more authority than listing a directory) and no POSIX classes.
 
 ## The contract
 
