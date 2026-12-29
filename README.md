@@ -20,9 +20,11 @@ Three things a caller does not guess:
   - No equivalence classes: `[[=a=]]` does not match `a`.
   - A trailing backslash is a literal byte: `a\` matches `a\`, where glibc matches nothing.
   - Inside brackets, `[.` and `[=` are ordinary members: `[a[.]` and `[a[=]` match `a`, where
-    glibc matches nothing.
+    glibc does not.
   - An unterminated `[` stays literal before a final `-`: `[a-` matches `[a-`, where glibc
     matches nothing.
+  - After a leading `*?`, a bracket expression can match a `.` that is the second byte of the
+    name: `*?[.]txt` matches `a.txt`, where glibc with `FNM_PERIOD` does not.
 - One name, not a path. `/` is an ordinary byte, so `matches(b"*.txt", b"dir/notes.txt")` is
   `true`. A caller that matches a path splits it first. Recursive descent (`**`) belongs to the
   layer that walks directories, because descending is an authority, not a match.
