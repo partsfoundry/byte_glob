@@ -26,7 +26,7 @@
 
 //! Three things a caller does not guess:
 //!
-//! - **Bytes, not characters.** The match is `fnmatch(3)` in the C locale, so `?` is one byte.
+//! - **Bytes, not characters.** `?` is one byte, as in `fnmatch(3)` in the C locale.
 //! - **One name, not a path.** `/` is an ordinary byte. `matches(b"*.txt", b"dir/notes.txt")` is
 //!   `true`: a `*` crosses separators, and a caller that matches a path splits it first.
 //! - **A leading `.` needs a literal `.`** by default ([`LeadingDot::Special`]). `.` and `..` are ordinary
